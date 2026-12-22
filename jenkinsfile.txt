@@ -1,33 +1,50 @@
-pipeline{
-agent any
-stages 
-{
-stage('Build') 
-{
-steps{
-echo "Building the Code.........."
-bat "mvn clean"
-}
-}
-stage('Test') 
-{
-steps{
-echo "Testing the Code.........."
-bat "mvn test"
-}
-}
-stage('Compile') 
-{
-steps{
-echo "Compiling the Project.........."
-bat "mvn compile"
-}
-}
-stage('Deploy') 
-{
-steps{
-echo "Deploying the Project.........."
-}
-}
-}
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Build') {
+            steps {
+                echo "Installing dependencies..."
+                sh 'npm ci'
+            }
+        }
+
+        stage('Compile') {
+            steps {
+                echo "Checking TypeScript code..."
+                sh 'npx tsc --noEmit'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo "Running Playwright tests..."
+                sh 'npx playwright test'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo "Deploying the Project.........."
+            }
+        }
+    }
+
+    post {
+        always {
+            echo "Publishing Playwright report..."
+            archiveArtifacts artifacts: 'playwright-report/**',
+                             allowEmptyArchive: true
+        }
+
+        success {
+            echo "Pipeline completed successfully!"
+        }
+
+        failure {
+            echo "Pipeline failed. Check the test results."
+        }
+    }
 }
